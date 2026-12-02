@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Project detection: the path is encoded as Claude Code does, every character but a letter or a digit becoming `-`. A drive letter (`C:`), `_`, `.` or a space in the path no longer gives "Not in a Claude project directory"
+- Session files, index and discover cache are read and written as UTF-8. On Windows they were read in the ANSI code page: non-ASCII text came out garbled, and a session that raised `UnicodeDecodeError` was left out of the index
+- `discover` no longer crashes with `UnicodeEncodeError` when its output is piped or redirected on Windows; the output of `claude --print` (`discover --llm`) is decoded as UTF-8
+
 ## [1.1.0] - 2026-03-14
 
 ### Added

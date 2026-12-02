@@ -53,7 +53,7 @@ Everything lives in a single executable script: `cc-sessions`.
 - 5–20% → `skill`
 - <5% → `command`
 
-**Project detection**: encodes `cwd` to match Claude's path encoding (`/` → `-`), then looks for `~/.claude/projects/<encoded-path>/`. Worktrees are auto-included via glob `<project>--worktrees*`.
+**Project detection**: encodes `cwd` to match Claude's path encoding (every character but a letter or a digit → `-`, so `C:\Users\me\my_app` → `C--Users-me-my-app`), then looks for `~/.claude/projects/<encoded-path>/`. Worktrees are auto-included via glob `<project>--worktrees*`.
 
 ## Key Functions
 

@@ -150,8 +150,9 @@ def parse_duration(duration_str: str) -> datetime:
 
 
 def encode_project_path(path: Path) -> str:
-    """Encode project path to match Claude's format."""
-    return str(path).replace('\\', '/').replace('/', '-')
+    """Encode project path to match Claude's format: every character but a letter or a digit
+    becomes '-' (C:\\Users\\me\\my_app -> C--Users-me-my-app, /home/me/my.app -> -home-me-my-app)."""
+    return re.sub(r'[^A-Za-z0-9]', '-', str(path))
 
 
 def detect_project() -> Optional[str]:
@@ -203,7 +204,7 @@ def get_first_user_message(filepath: Path) -> Optional[str]:
     """
     fallback_cmd: Optional[str] = None
     try:
-        with open(filepath, 'r') as f:
+        with open(filepath, 'r', encoding='utf-8') as f:
             for line in f:
                 if not line.strip():
                     continue
@@ -306,7 +307,7 @@ def parse_session(filepath: Path, mtime: float = None) -> Optional[Dict]:
     need_branch = True
     need_context = True
     try:
-        with open(filepath, 'r') as f:
+        with open(filepath, 'r', encoding='utf-8') as f:
             for line in f:
                 # Skip blank lines without allocating a stripped copy
                 if len(line) < 2:
@@ -395,7 +396,7 @@ def load_index() -> Dict[str, Dict]:
 
     index = {}
     try:
-        with open(INDEX_PATH, 'r') as f:
+        with open(INDEX_PATH, 'r', encoding='utf-8') as f:
             for line in f:
                 if not line.strip():
                     continue
@@ -412,7 +413,7 @@ def save_index(index: Dict[str, Dict]):
     """Save index to disk."""
     CLAUDE_DIR.mkdir(exist_ok=True)
 
-    with open(INDEX_PATH, 'w') as f:
+    with open(INDEX_PATH, 'w', encoding='utf-8') as f:
         for entry in index.values():
             f.write(json.dumps(entry) + '\n')
 
@@ -691,7 +692,7 @@ def load_discover_cache() -> Dict[str, Dict]:
         return {}
     cache = {}
     try:
-        with open(DISCOVER_CACHE_PATH, 'r') as f:
+        with open(DISCOVER_CACHE_PATH, 'r', encoding='utf-8') as f:
             for line in f:
                 if not line.strip():
                     continue
@@ -705,7 +706,7 @@ def load_discover_cache() -> Dict[str, Dict]:
 def save_discover_cache(cache: Dict[str, Dict]):
     """Persist the discover cache to disk."""
     CLAUDE_DIR.mkdir(exist_ok=True)
-    with open(DISCOVER_CACHE_PATH, 'w') as f:
+    with open(DISCOVER_CACHE_PATH, 'w', encoding='utf-8') as f:
         for entry in cache.values():
             f.write(json.dumps(entry) + '\n')
 
@@ -1162,6 +1163,7 @@ def call_claude_cli(messages_batch: List[Dict], model: str) -> List[Dict]:
             env=env,
             capture_output=True,
             text=True,
+            encoding='utf-8',
             timeout=120,
         )
     except FileNotFoundError:
@@ -1282,6 +1284,12 @@ def cmd_discover_llm(
 # ─── main ─────────────────────────────────────────────────────────────────────
 
 def main():
+    # Windows writes piped or redirected output in the ANSI code page (cp1252), which has no
+    # emoji: the discover headings then raise UnicodeEncodeError
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure') and (stream.encoding or '').lower() not in ('utf-8', 'utf8'):
+            stream.reconfigure(encoding='utf-8')
+
     parser = argparse.ArgumentParser(description="Search Claude Code session history")
     parser.add_argument('--all', action='store_true', help="Search all projects")
     parser.add_argument('--json', action='store_true', help="JSON output")
